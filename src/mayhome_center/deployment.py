@@ -262,6 +262,15 @@ def previous_identity(root):
     return load_metadata(path,required=True)
 
 
+def ownership_allowed(path, info, persistent_paths, service_uid):
+    """Root protects deployment paths; the MHC service may own its data roots."""
+    if info.st_mode & 0o022:
+        return False
+    if Path(path) in persistent_paths:
+        return info.st_uid in (0, service_uid)
+    return info.st_uid == 0
+
+
 def preflight(artifact,target,fixture_root=None,prepared=False):
     """A plan never means deployment authorization, including when checks pass."""
     report={'phase':'preflight','dry_run':True,'checks_passed':False,
@@ -297,10 +306,14 @@ def preflight(artifact,target,fixture_root=None,prepared=False):
         for path in (base,previous):
             if path.stat().st_mode&0o022:fail('TARGET_PERMISSIONS_UNSAFE')
         if fixture_root is None:
+            import pwd
+            service_uid=pwd.getpwnam('mayhome-center').pw_uid
+            persistent_paths=set(persistent)
             for path in (source,base,previous,config,*persistent):
                 for node in (path,*path.parents):
                     info=node.stat()
-                    if info.st_uid!=0 or info.st_mode&0o022:fail('PRODUCTION_OWNERSHIP_UNSAFE')
+                    if not ownership_allowed(node,info,persistent_paths,service_uid):
+                        fail('PRODUCTION_OWNERSHIP_UNSAFE')
             # Prepared code and its environment must remain unwritable by the web user.
             for tree in (source,previous):
                 for directory,dirs,names in os.walk(tree,followlinks=False):

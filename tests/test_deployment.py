@@ -194,3 +194,19 @@ def test_semver_build_hyphens_are_not_prerelease(value):
 def test_world_writable_source_rejected(plan_tree):
     (plan_tree[1]/'src/mayhome_center/app.py').chmod(0o666)
     assert report(plan_tree)['blockers']==['ARTIFACT_PERMISSIONS_UNSAFE']
+
+
+def test_persistent_roots_allow_service_owner_but_protect_ancestors(tmp_path):
+    import os
+    import stat
+    persistent=tmp_path/'auth'
+    persistent.mkdir(mode=0o700)
+    info=persistent.stat()
+    assert d.ownership_allowed(persistent,info,{persistent},os.getuid())
+    root_owned=type('Stat',(),{'st_mode':info.st_mode,'st_uid':0})()
+    assert d.ownership_allowed(persistent,root_owned,{persistent},os.getuid())
+    assert not d.ownership_allowed(persistent,info,{persistent},os.getuid()+1)
+    # Parent ownership remains a separate root-only contract.
+    assert not d.ownership_allowed(persistent.parent,persistent.parent.stat(),{persistent},os.getuid())
+    world_writable=type('Stat',(),{'st_mode':info.st_mode|stat.S_IWGRP,'st_uid':info.st_uid})()
+    assert not d.ownership_allowed(persistent,world_writable,{persistent},os.getuid())
