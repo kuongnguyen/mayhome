@@ -3,6 +3,12 @@ import hashlib
 import json
 from pathlib import Path
 import zipfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from mayhome_center.version import application_version
+from mayhome_center.release import build_metadata
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.py','.md','.json','.txt','.css','.js','.html','.service','.timer','.example','.sh','.png'}
@@ -24,10 +30,14 @@ def sources():
 
 def build():
     output = ROOT/'artifacts';output.mkdir(exist_ok=True)
-    files = sources()
-    contents = {path.relative_to(ROOT).as_posix():path.read_bytes() for path in files}
-    manifest = {'release':'0.5.0-review-backup-manager','production_acceptance':'PENDING',
-                'git_commit':None,'files':{name:hashlib.sha256(body).hexdigest() for name,body in contents.items()}}
+    metadata = build_metadata(ROOT)
+    tracked=set(subprocess.run(['git','ls-files'],cwd=ROOT,check=True,capture_output=True,text=True).stdout.splitlines())
+    files = [path for path in sources() if path.relative_to(ROOT).as_posix() in tracked]
+    contents = {path.relative_to(ROOT).as_posix():subprocess.run(
+        ['git','show',metadata['source_revision']+':'+path.relative_to(ROOT).as_posix()],
+        cwd=ROOT,check=True,capture_output=True).stdout for path in files}
+    manifest = {'release':application_version()+'-review','production_acceptance':'PENDING',
+                'git_commit':metadata['source_revision'],'release_identity':metadata,'files':{name:hashlib.sha256(body).hexdigest() for name,body in contents.items()}}
     contents['SOURCE-MANIFEST.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
     archive=output/'mayhome-center-review.zip'
     with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as bundle:

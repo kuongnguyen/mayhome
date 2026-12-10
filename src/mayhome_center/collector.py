@@ -1,3 +1,4 @@
+from .version import application_version
 """Fixed read-only host probes. No web imports, commands or paths from requests."""
 import json
 import os
@@ -262,7 +263,7 @@ def collect():
     data['alerts'] = evaluate(data, previous=old_alerts)
     data['history_persistence'] = persist(data['hardware'],data['alerts'])
     if data['history_persistence'].get('state')=='degraded':data['alerts']=evaluate(data,previous=old_alerts)
-    return {'schema_version':1,'collector_version':'0.5.0','generated_at':utcnow().isoformat(),'data':data,'errors':errors}
+    return {'schema_version':1,'collector_version':application_version(),'generated_at':utcnow().isoformat(),'data':data,'errors':errors}
 
 def publish(payload):
     parent = OUTPUT.parent
