@@ -2,7 +2,7 @@
 
 Ứng dụng giám sát tài nguyên máy chủ, ưu tiên **Nextcloud Backup Manager** theo [manifest RC1](docs/MANIFEST.md). Python 3.12+, Flask, Jinja, Gunicorn; không cần Node hoặc database.
 
-**Trạng thái: 0.5.0 đang review — [maintenance/log evidence, cảnh báo và lịch sử qua reboot](docs/alerts-history-maintenance.md).** Chưa triển khai bản mới trên mayhome. Xem [quy trình nâng cấp có rollback](docs/backup-manager-phase2.md).
+**Trạng thái: 0.5.1 development candidate — [GR4 release preparation](docs/gr4/RELEASE_PREPARATION_GUIDE.md).** Chức năng 0.5.0: [maintenance/log evidence, cảnh báo và lịch sử qua reboot](docs/alerts-history-maintenance.md). Chưa triển khai bản mới trên mayhome. Xem [quy trình nâng cấp có rollback](docs/backup-manager-phase2.md).
 
 ## Chạy trong môi trường phát triển
 

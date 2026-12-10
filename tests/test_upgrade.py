@@ -9,15 +9,19 @@ upgrade=importlib.util.module_from_spec(spec);spec.loader.exec_module(upgrade)
 SHA='a'*40
 
 @pytest.fixture
-def tree(tmp_path,monkeypatch):
+def tree(tmp_path,monkeypatch,candidate_factory):
     base=tmp_path/'releases';base.mkdir()
     current=tmp_path/'mayhome-center';current.mkdir();(current/'previous-source').write_text('old')
-    release=base/SHA;release.mkdir();(release/'READY.json').write_text(json.dumps({'sha':SHA}))
+    release=candidate_factory(base/SHA)
+    (current/'src/mayhome_center').mkdir(parents=True);(current/'src/mayhome_center/app.py').write_text('# legacy fixture')
+    (current/'.venv/bin').mkdir(parents=True);(current/'.venv/bin/python').write_text('fixture')
     secret=tmp_path/'mayhome-center.env';secret.write_text('DO NOT CHANGE')
     calls=[]
     monkeypatch.setattr(upgrade,'BASE',base);monkeypatch.setattr(upgrade,'CURRENT',current)
     monkeypatch.setattr(upgrade,'trusted',lambda path:None)
     monkeypatch.setattr(upgrade,'backup_idle',lambda:None)
+    monkeypatch.setattr(upgrade,'release_preflight',lambda destination:{'previous_release':upgrade.previous_identity(current.resolve())})
+    monkeypatch.setattr(upgrade,'verify_runtime',lambda *args:None)
     monkeypatch.setattr(upgrade,'service_active',lambda unit:True)
     def checked(argv,**kwargs):
         assert argv[0]=='systemctl'
@@ -112,10 +116,12 @@ def test_prepare_refuses_dirty_source_before_creating_release(tmp_path,monkeypat
     assert not (tmp_path/'releases').exists()
 
 @pytest.mark.parametrize('pip_failure',[False,True])
-def test_prepare_stages_release_without_stopping_current(tree,monkeypatch,pip_failure):
+def test_prepare_stages_release_without_stopping_current(tree,monkeypatch,pip_failure,candidate_factory):
     current,release,secret,calls=tree
     # The fixture release is removed only inside this temporary test directory.
-    (release/'READY.json').unlink();release.rmdir()
+    import shutil
+    shutil.rmtree(release)
+    monkeypatch.setattr(upgrade,'stage_candidate',lambda source,sha,destination:candidate_factory(destination,sha,prepared=False))
     source=Path(__file__).resolve().parents[1]
     commands=[]
     monkeypatch.setattr(upgrade,'trusted',lambda path:None)
@@ -124,6 +130,8 @@ def test_prepare_stages_release_without_stopping_current(tree,monkeypatch,pip_fa
         assert argv[0]!='systemctl'
         if pip_failure and 'pip' in argv:
             raise subprocess.CalledProcessError(1,argv)
+        if argv[1:3]==['-m','venv']:
+            executable=release/'.venv/bin/python';executable.parent.mkdir(parents=True);executable.write_text('fixture');executable.chmod(0o755)
         return subprocess.CompletedProcess(argv,0,stdout=SHA+'\n' if argv[:2]==['git','rev-parse'] else '')
     monkeypatch.setattr(upgrade,'checked',checked)
     if pip_failure:
