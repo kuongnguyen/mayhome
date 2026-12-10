@@ -8,11 +8,14 @@ from collections import OrderedDict
 from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 from .domain import MODULES, SNAPSHOT_PATTERN, protection, utcnow
 from .store import load_status
+from .version import application_version
 from .post_boot import display_status, present_monitor
 from .backup_diagnostics import present_diagnostics
 
 def create_app(config=None):
     app = Flask(__name__)
+    version = application_version()
+    app.config["APPLICATION_VERSION"] = version
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("MHC_SESSION_KEY") or secrets.token_hex(32),
         AUTH_TOKEN=os.environ.get("MHC_AUTH_TOKEN", ""),
@@ -45,7 +48,7 @@ def create_app(config=None):
             return str(value)
     @app.context_processor
     def release_version():
-        return {'mhc_version':'0.5.0'}
+        return {'mhc_version':version}
     attempts = OrderedDict()
 
     @app.before_request

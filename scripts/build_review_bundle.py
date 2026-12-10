@@ -3,6 +3,10 @@ import hashlib
 import json
 from pathlib import Path
 import zipfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from mayhome_center.version import application_version
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.py','.md','.json','.txt','.css','.js','.html','.service','.timer','.example','.sh','.png'}
@@ -26,7 +30,7 @@ def build():
     output = ROOT/'artifacts';output.mkdir(exist_ok=True)
     files = sources()
     contents = {path.relative_to(ROOT).as_posix():path.read_bytes() for path in files}
-    manifest = {'release':'0.5.0-review-backup-manager','production_acceptance':'PENDING',
+    manifest = {'release':application_version()+'-review','production_acceptance':'PENDING',
                 'git_commit':None,'files':{name:hashlib.sha256(body).hexdigest() for name,body in contents.items()}}
     contents['SOURCE-MANIFEST.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
     archive=output/'mayhome-center-review.zip'
