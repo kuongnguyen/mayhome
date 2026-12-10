@@ -1,0 +1,54 @@
+{
+  "artifact-results.json": {
+    "authenticity": "not-established",
+    "directory": "/tmp/mhc-gr4-acceptance-zb9190j9",
+    "files": 30,
+    "integrity": "PASS",
+    "manifest_sha256": "f5aa6549ba02aabb9abb58d6338abfc1dd9a238fb6c822cea18870c6e0dcf1c0",
+    "source_revision": "48937ad3d09f6edd908077600363d9dd6ae364e6",
+    "version": "0.5.1"
+  },
+  "cli-results.json": {
+    "corrupt_artifact_exit": 2,
+    "fixture_unchanged": true,
+    "metadata_generation_matches": true,
+    "production_operations": false,
+    "result": "PASS",
+    "valid_plan_exit": 0,
+    "valid_preflight_exit": 0
+  },
+  "coverage-preservation.json": {
+    "added": 70,
+    "baseline": 237,
+    "baseline_upgrade_assertions_unchanged": true,
+    "final": 307,
+    "missing": []
+  },
+  "final_regression": {
+    "collected": 307,
+    "console_duration_seconds": 4.55,
+    "errors": 0,
+    "failed": 0,
+    "passed": 307,
+    "skipped": 0,
+    "source_revision": "48937ad3d09f6edd908077600363d9dd6ae364e6",
+    "warnings": 0
+  },
+  "runtime_smoke": {
+    "binding": "127.0.0.1 ephemeral port",
+    "child_stopped": true,
+    "health_login_csrf_pages_release_connectors_spoofing_logout": true,
+    "result": "PASS",
+    "runtime_errors": 0,
+    "synthetic_credentials": true,
+    "temporary_data": true,
+    "uid": 1000
+  },
+  "wheel-results.json": {
+    "git_required": false,
+    "result": "PASS",
+    "source_revision": "48937ad3d09f6edd908077600363d9dd6ae364e6",
+    "version": "0.5.1",
+    "wheel": "mayhome_center-0.5.1-py3-none-any.whl"
+  }
+}

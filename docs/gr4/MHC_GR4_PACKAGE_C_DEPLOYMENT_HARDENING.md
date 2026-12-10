@@ -78,3 +78,5 @@ UI assets, Backup Engine or infrastructure files changed.
 GC: PASS validation. Local commit is this report's containing commit,
 feat(release): harden deployment preflight and rollback contracts; exact SHA recorded
 in GR4.5 and final report after successful commit verification.
+
+Verified local Package C commit: 48937ad3d09f6edd908077600363d9dd6ae364e6. GC PASS after commit verification.
