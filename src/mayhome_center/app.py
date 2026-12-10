@@ -9,6 +9,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, ses
 from .domain import MODULES, SNAPSHOT_PATTERN, protection, utcnow
 from .store import load_status
 from .version import application_version
+from .release import DEFAULT_METADATA, load_metadata, public_identity
 from .post_boot import display_status, present_monitor
 from .backup_diagnostics import present_diagnostics
 
@@ -26,6 +27,7 @@ def create_app(config=None):
         SESSION_COOKIE_SECURE=os.environ.get("MHC_COOKIE_SECURE", "1") != "0",
         PASSKEY_ENABLED=os.environ.get("MHC_PASSKEY_ENABLED", "0") == "1",
         AUTH_DB="/var/lib/mayhome-center-auth/auth.sqlite3",
+        RELEASE_METADATA_PATH=DEFAULT_METADATA, RELEASE_METADATA_REQUIRED=False,
         PASSKEY_RP_ID="mayhome.cuong.win", PASSKEY_ORIGIN="https://mayhome.cuong.win",
         MAX_CONTENT_LENGTH=16384, PERMANENT_SESSION_LIFETIME=1800,
     )
@@ -33,6 +35,9 @@ def create_app(config=None):
         app.config.update(config)
     if app.config['AUTH_TOKEN'] and not (config and config.get('SECRET_KEY')) and not os.environ.get('MHC_SESSION_KEY'):
         raise RuntimeError('MHC_SESSION_KEY is required when authentication is configured')
+    release = public_identity(load_metadata(app.config['RELEASE_METADATA_PATH'],
+                                            required=app.config['RELEASE_METADATA_REQUIRED']))
+    app.extensions['release_identity'] = release
     from datetime import datetime
     from zoneinfo import ZoneInfo
     @app.template_filter('event_time')
@@ -130,7 +135,7 @@ def create_app(config=None):
     @app.get("/readyz")
     def ready():
         observed = load_status(app.config["STATUS_PATH"])
-        return jsonify(ready=observed.freshness == "fresh", freshness=observed.freshness), (200 if observed.freshness == "fresh" else 503)
+        return jsonify(ready=observed.freshness == "fresh", freshness=observed.freshness, release=release), (200 if observed.freshness == "fresh" else 503)
 
     @app.get("/")
     @app.get("/backups")
