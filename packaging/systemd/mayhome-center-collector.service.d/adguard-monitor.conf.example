@@ -6,3 +6,6 @@ Environment=MHC_ADGUARD_MONITOR=1
 # Contains MHC_ADGUARD_USERNAME and MHC_ADGUARD_PASSWORD for an existing account.
 EnvironmentFile=-/etc/mayhome-center-adguard.env
 IPAddressAllow=192.168.1.11/32
+# Observed adguardhome_default DNAT destination on MAYHOME.
+# Recheck this /32 after container recreation; do not widen to unrelated networks.
+IPAddressAllow=172.19.0.2/32
