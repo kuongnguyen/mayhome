@@ -15,7 +15,7 @@ class MetadataError(ValueError):
     pass
 
 
-def validate_metadata(value):
+def validate_metadata(value, require_current_version=True):
     def reject():
         raise MetadataError('RELEASE_METADATA_INVALID')
     if not isinstance(value, dict) or set(value) != FIELDS:
@@ -28,7 +28,7 @@ def validate_metadata(value):
         validate_version(value['version'])
     except ValueError:
         reject()
-    if value['version'] != application_version():
+    if require_current_version and value['version'] != application_version():
         raise MetadataError('RELEASE_VERSION_MISMATCH')
     stamp = value['built_at']
     if stamp is not None:
@@ -57,7 +57,7 @@ def unavailable_metadata():
             'source_state':'unknown', 'channel':'development'}
 
 
-def load_metadata(path=DEFAULT_METADATA, required=False):
+def load_metadata(path=DEFAULT_METADATA, required=False, require_current_version=True):
     path = Path(path)
     try:
         if path.is_symlink() or path.stat().st_size > 16384:
@@ -70,7 +70,8 @@ def load_metadata(path=DEFAULT_METADATA, required=False):
                     raise MetadataError('RELEASE_METADATA_INVALID')
                 result[key] = value
             return result
-        return validate_metadata(json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique))
+        return validate_metadata(json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique),
+                                 require_current_version=require_current_version)
     except FileNotFoundError:
         if required:
             raise MetadataError('RELEASE_METADATA_MISSING') from None

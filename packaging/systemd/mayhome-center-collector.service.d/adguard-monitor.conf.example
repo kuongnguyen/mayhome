@@ -1,0 +1,8 @@
+# Optional collector-only settings. Do not add to the web service.
+# Review the observed MAYHOME address before installation. No Docker access added.
+[Service]
+Environment=MHC_ADGUARD_MONITOR=1
+# New operator-provisioned root-only file, never included in artifacts or web config.
+# Contains MHC_ADGUARD_USERNAME and MHC_ADGUARD_PASSWORD for an existing account.
+EnvironmentFile=-/etc/mayhome-center-adguard.env
+IPAddressAllow=192.168.1.11/32

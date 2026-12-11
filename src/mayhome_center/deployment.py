@@ -171,7 +171,8 @@ def verify_artifact(root,prepared=False):
     manifest=json_file(root/MANIFEST)
     if not isinstance(manifest,dict) or set(manifest)!={'schema_version','release','files'} or type(manifest['schema_version']) is not int or manifest['schema_version']!=1:
         fail('ARTIFACT_SCHEMA_INVALID')
-    try:metadata=validate_metadata(manifest['release'])
+    # Artifacts include rollback releases; their own version.py is checked below.
+    try:metadata=validate_metadata(manifest['release'], require_current_version=False)
     except MetadataError:fail('ARTIFACT_IDENTITY_INVALID')
     if metadata['source_revision'] is None:fail('ARTIFACT_SOURCE_UNKNOWN')
     files=manifest['files']
@@ -204,7 +205,7 @@ def verify_artifact(root,prepared=False):
     for name,checksum in files.items():
         if digest((root/name).read_bytes())!=checksum:fail('ARTIFACT_CHECKSUM_MISMATCH')
     try:
-        if load_metadata(root/METADATA,required=True)!=metadata:fail('ARTIFACT_METADATA_MISMATCH')
+        if load_metadata(root/METADATA,required=True,require_current_version=False)!=metadata:fail('ARTIFACT_METADATA_MISMATCH')
         tree=ast.parse((root/'src/mayhome_center/version.py').read_text())
         versions=[ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign)
             and any(isinstance(t,ast.Name) and t.id=='__version__' for t in n.targets)]
@@ -259,7 +260,7 @@ def previous_identity(root):
         return {'version':None,'source_revision':None,'source_provenance':'legacy-unverified'}
     if (Path(root)/MANIFEST).exists():
         return prepared_record(root)
-    return load_metadata(path,required=True)
+    return load_metadata(path,required=True,require_current_version=False)
 
 
 def ownership_allowed(path, info, persistent_paths, service_uid):

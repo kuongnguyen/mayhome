@@ -11,6 +11,7 @@ from .store import load_status
 from .version import application_version
 from .release import DEFAULT_METADATA, load_metadata, public_identity
 from .post_boot import display_status, present_monitor
+from .adguard import present as present_adguard
 from .backup_diagnostics import present_diagnostics
 
 def create_app(config=None):
@@ -141,6 +142,7 @@ def create_app(config=None):
     @app.get("/backups")
     @app.get("/logs")
     @app.get("/about")
+    @app.get("/adguard")
     def page():
         from .history_store import read as read_history
         from .alerts import present as present_alerts
@@ -155,7 +157,7 @@ def create_app(config=None):
             hardware_data={**hardware_data,'history':persistent['items'],'history_max_gap':persistent['max_gap_seconds'],'history_source':persistent['aggregation']}
         elif hours!=1:
             hardware_data={**hardware_data,'history':[]}
-        return render_template("dashboard.html", history_range=hours, history_state=persistent,
+        return render_template("dashboard.html", adguard=present_adguard(observed.data.get("adguard",{}),observed.freshness), history_range=hours, history_state=persistent,
             active_alerts=present_alerts(observed.data.get('alerts',{}),observed.freshness), modules=MODULES, data=observed.data,
             errors=observed.errors, freshness=observed.freshness, collected_at=observed.collected_at,
             status=protection(observed.data, observed.freshness), section=request.path, hardware=hardware_data, tunnel_status=display_status(observed.data.get("post_boot", {}), observed.freshness),
@@ -172,7 +174,7 @@ def create_app(config=None):
         if resource == "capabilities":
             return envelope({"modules": [m["id"] for m in MODULES], "read_only": True, "post_boot_monitor": True, "persistent_history_supported":True, "operational_alerts":True, "external_notifications":False,
                 "run_backup": False, "restore": False, "delete": False, "retention_apply": False}, observed)
-        allowed = {"overview", "alerts", "backups/log-grammar", "host/hardware/history", "host/hardware", "host/post-boot", "backups/inventory", "backups/diagnostics", "backups/status", "backups/jobs", "backups/snapshots", "backups/retention", "backups/storage", "logs"}
+        allowed = {"adguard", "overview", "alerts", "backups/log-grammar", "host/hardware/history", "host/hardware", "host/post-boot", "backups/inventory", "backups/diagnostics", "backups/status", "backups/jobs", "backups/snapshots", "backups/retention", "backups/storage", "logs"}
         detail = re.fullmatch(r"backups/snapshots/(" + SNAPSHOT_PATTERN + r")", resource)
         if resource not in allowed and not detail:
             abort(404)
@@ -185,6 +187,8 @@ def create_app(config=None):
             return envelope(result,observed,200 if result['state']=='available' else 503)
         if observed.freshness == "unavailable":
             return envelope({}, observed, 503)
+        if resource == "adguard":
+            return envelope(present_adguard(data.get("adguard",{}),observed.freshness), observed)
         if resource == "alerts":
             from .alerts import present
             return envelope(present(data.get('alerts',{}),observed.freshness),observed)
@@ -196,7 +200,7 @@ def create_app(config=None):
             return envelope(present_monitor(data.get("post_boot", {}), observed.freshness), observed)
         if resource == "overview":
             from .alerts import present as present_alerts
-            return envelope({**data, 'alerts':present_alerts(data.get('alerts',{}),observed.freshness), "hardware":public_hardware(data.get("hardware",{}),observed.freshness), "post_boot": present_monitor(data.get("post_boot", {}), observed.freshness), "diagnostics":present_diagnostics(data.get("diagnostics",{}),observed.freshness), "status": protection(data, observed.freshness), "server_timestamp": utcnow().isoformat()}, observed)
+            return envelope({**data, 'adguard':present_adguard(data.get('adguard',{}),observed.freshness), 'alerts':present_alerts(data.get('alerts',{}),observed.freshness), "hardware":public_hardware(data.get("hardware",{}),observed.freshness), "post_boot": present_monitor(data.get("post_boot", {}), observed.freshness), "diagnostics":present_diagnostics(data.get("diagnostics",{}),observed.freshness), "status": protection(data, observed.freshness), "server_timestamp": utcnow().isoformat()}, observed)
         if detail:
             item = next((x for x in data.get("snapshots", []) if x["id"] == detail[1]), None)
             if item is None:

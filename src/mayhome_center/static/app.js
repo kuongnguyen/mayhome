@@ -17,6 +17,7 @@ function markUnavailable(state = 'UNKNOWN', retry = true) {
     if (badge) { badge.textContent = state; badge.className = 'status ' + state; }
     region.querySelector('span:nth-child(2)').textContent = 'Không thể cập nhật dữ liệu — đang thử kết nối lại';
   }
+  document.querySelectorAll('[data-adguard-value]').forEach(value => { value.textContent = '—'; });
   document.querySelectorAll('[data-hardware-value]').forEach(value => { value.textContent = '—'; });
   document.querySelectorAll('.hardware-chart').forEach(chart => { chart.classList.add('historical'); });
   const tunnel = document.querySelector('#tunnel-status');

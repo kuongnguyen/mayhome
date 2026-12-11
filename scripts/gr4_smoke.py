@@ -65,14 +65,15 @@ def smoke(artifact):
                 csrf=re.search(r'name="csrf" value="([^"]+)"',page).group(1)
                 assert request('/login',urllib.parse.urlencode({'token':token}).encode())[0]==401
                 assert request('/login',urllib.parse.urlencode({'csrf':csrf,'token':token}).encode())[0]==200
-                for path in ('/','/about','/backups','/logs','/admin'):
+                for path in ('/','/about','/backups','/logs','/admin','/adguard'):
                     status,page,headers=request(path);assert status==200
                     assert headers['Cache-Control']=='no-store'
-                    if path=='/about':assert 'MHC 0.5.1' in page
+                    if path=='/about':assert 'MHC '+identity['version'] in page
                 status,body,_=request('/readyz');ready=json.loads(body)
                 assert status==200 and ready['ready'] and ready['release']['source_revision']==identity['source_revision']
-                assert ready['release']['version']=='0.5.1'
+                assert ready['release']['version']==identity['version']
                 assert request('/api/v1/host/post-boot')[0]==200
+                assert request('/api/v1/adguard')[0]==200
                 assert json.loads(request('/api/v1/capabilities')[1])['data']['run_backup'] is False
                 csrf=re.search(r'data-csrf="([^"]+)"',request('/admin')[1]).group(1)
                 assert request('/auth/logout',b'{}',{'Origin':'https://mayhome.cuong.win',

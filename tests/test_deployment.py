@@ -41,7 +41,7 @@ def test_valid_preflight_and_readonly_plan(plan_tree,monkeypatch):
     result=report(plan_tree)
     assert result['checks_passed'] and result['rollback_ready']
     assert result['dry_run'] and not result['deployment_allowed']
-    assert result['version_transition']==['0.5.1','0.5.1']
+    assert result['version_transition']==['0.6.0','0.6.0']
     assert snapshot(plan_tree[0])==before
     assert 'SECRET_SENTINEL' not in json.dumps(result)
 
@@ -210,3 +210,31 @@ def test_persistent_roots_allow_service_owner_but_protect_ancestors(tmp_path):
     assert not d.ownership_allowed(persistent.parent,persistent.parent.stat(),{persistent},os.getuid())
     world_writable=type('Stat',(),{'st_mode':info.st_mode|stat.S_IWGRP,'st_uid':info.st_uid})()
     assert not d.ownership_allowed(persistent,world_writable,{persistent},os.getuid())
+
+
+
+def test_previous_release_can_have_different_version(plan_tree):
+    root,candidate,current,old,secret=plan_tree
+    version_path=old/'src/mayhome_center/version.py'
+    version_path.write_text(version_path.read_text().replace('"0.6.0"','"0.5.1"'))
+    metadata=json.loads((old/d.METADATA).read_text());metadata['version']='0.5.1'
+    (old/d.METADATA).write_bytes(d.encoded(metadata))
+    manifest=json.loads((old/d.MANIFEST).read_text());manifest['release']=metadata
+    for name in ('src/mayhome_center/version.py',d.METADATA):
+        manifest['files'][name]=d.digest((old/name).read_bytes())
+    (old/d.MANIFEST).write_bytes(d.encoded(manifest))
+    ready=json.loads((old/'READY.json').read_text());ready.update(installed_version='0.5.1',manifest_sha256=d.digest((old/d.MANIFEST).read_bytes()))
+    (old/'READY.json').write_text(json.dumps(ready))
+    result=report(plan_tree)
+    assert result['checks_passed'] and result['rollback_ready']
+    assert result['version_transition']==['0.5.1','0.6.0']
+    # Runtime continues to reject identity from a different application version.
+    from mayhome_center.release import load_metadata
+    with pytest.raises(MetadataError,match='VERSION_MISMATCH'):
+        load_metadata(old/d.METADATA,required=True)
+    # A disagreement between an artifact's own source and metadata still fails.
+    version_path.write_text(version_path.read_text().replace('"0.5.1"','"0.5.0"'))
+    manifest['files']['src/mayhome_center/version.py']=d.digest(version_path.read_bytes())
+    (old/d.MANIFEST).write_bytes(d.encoded(manifest))
+    with pytest.raises(d.DeploymentError,match='VERSION_MISMATCH'):
+        d.verify_artifact(old,prepared=True)

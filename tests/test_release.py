@@ -22,7 +22,7 @@ def metadata():
 def test_valid_identity_and_short_revision(metadata, tmp_path):
     path=tmp_path/'release.json';path.write_text(json.dumps(metadata))
     assert load_metadata(path,required=True) == metadata
-    assert metadata['version']=='0.5.1'
+    assert metadata['version']=='0.6.0'
     assert public_identity(metadata)['source_revision']==SHA
     assert public_identity(metadata)['short_revision']==SHA[:12]
 

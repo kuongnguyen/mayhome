@@ -6,6 +6,7 @@ Status = Literal["HEALTHY", "RUNNING", "WARNING", "CRITICAL", "UNKNOWN", "STALE"
 MODULES = (
     {"id": "overview", "title": "Tổng quan", "route": "/", "nav_order": 0},
     {"id": "backup_manager", "title": "Quản lý backup", "route": "/backups", "nav_order": 1},
+    {"id": "adguard", "title": "AdGuard & DNS", "route": "/adguard", "nav_order": 2},
     {"id": "logs", "title": "Nhật ký", "route": "/logs", "nav_order": 2},
     {"id": "about", "title": "Cấu hình", "route": "/about", "nav_order": 3},
 )
