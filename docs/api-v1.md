@@ -7,6 +7,7 @@ Mọi endpoint dữ liệu yêu cầu session từ form `/login` (CSRF + khóa t
 | /healthz | Liveness web, không phải sức khỏe backup |
 | /readyz | Collector fresh, 503 khi missing/stale |
 | /api/v1/host/hardware | Current + bounded history phần cứng, không counter nội bộ |
+| /api/v1/host/infrastructure | Kết nối, sức khỏe, tài nguyên và thời điểm thu thập của MAYHOME và PIHOME |
 | /api/v1/alerts | Cảnh báo hiện tại, first/last seen, resolved; delivery dashboard_only |
 | /api/v1/backups/log-grammar | Thống kê event/metadata có mặt, không MESSAGE thô |
 | /api/v1/host/hardware/history | hours=1,6,24,168,720; points=30..240; DB mode=ro, 503 nếu chưa khả dụng |

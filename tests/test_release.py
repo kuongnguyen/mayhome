@@ -5,6 +5,7 @@ import subprocess
 import sys
 import pytest
 from mayhome_center import create_app
+from mayhome_center.version import application_version
 from mayhome_center.release import (MetadataError, build_metadata, load_metadata,
     public_identity, unavailable_metadata, validate_metadata)
 
@@ -22,7 +23,7 @@ def metadata():
 def test_valid_identity_and_short_revision(metadata, tmp_path):
     path=tmp_path/'release.json';path.write_text(json.dumps(metadata))
     assert load_metadata(path,required=True) == metadata
-    assert metadata['version']=='0.6.0'
+    assert metadata['version']==application_version()
     assert public_identity(metadata)['source_revision']==SHA
     assert public_identity(metadata)['short_revision']==SHA[:12]
 

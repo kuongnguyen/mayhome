@@ -1,0 +1,50 @@
+{% set state_labels = {'HEALTHY': 'Bình thường', 'WARNING': 'Cảnh báo', 'CRITICAL': 'Nghiêm trọng',
+  'STALE': 'Đã quá hạn', 'UNAVAILABLE': 'Không khả dụng', 'FRESH': 'Mẫu mới', 'REACHABLE': 'Đã xác nhận',
+  'UNREACHABLE': 'Không kết nối', 'UNKNOWN': 'Chưa xác minh'} %}
+{% macro badge(state) %}<span class="status {{ state }}" data-infrastructure-state>{{ state_labels.get(state, state) }}</span>{% endmacro %}
+{% macro value(metric, label, unit='') %}
+<div><dt>{{ label }}</dt><dd>{% if metric.value is not none %}<span data-hardware-value>{{ metric.value|metric(1) }}{{ unit }}</span>{% endif %}{{ badge(metric.status) }}</dd></div>
+{% endmacro %}
+<section id="infrastructure" aria-labelledby="infrastructure-heading">
+<h2 id="infrastructure-heading">Hạ tầng MAYHOME và PIHOME</h2>
+<div class="two-col infrastructure-hosts">
+{% for host in infrastructure.hosts %}
+{% set m = host.metrics %}
+<article class="panel" aria-labelledby="infrastructure-{{ host.name }}">
+<div class="panel-heading"><h3 id="infrastructure-{{ host.name }}">{{ icon('server') }} {{ host.name }}</h3>{{ badge(host.status) }}</div>
+<dl class="facts">
+<div><dt>Kết nối máy chủ</dt><dd>{{ badge(host.connectivity) }}</dd></div>
+<div><dt>Dữ liệu máy chủ</dt><dd>{{ badge(host.telemetry) }}</dd></div>
+<div><dt>Thu thập thành công gần nhất</dt><dd>{{ host.last_success_at|event_time if host.last_success_at else 'Chưa có' }}</dd></div>
+{{ value(m.cpu, 'CPU', '%') }}
+{{ value(m.ram, 'RAM', '%') }}
+{{ value(m.temperature, 'Nhiệt độ CPU', ' °C') }}
+<div><dt>Load trung bình (1 / 5 / 15 phút)</dt><dd>{% if m.load.value is not none %}<span data-hardware-value>{{ m.load.value|join(' / ') }}</span>{% endif %}{{ badge(m.load.status) }}</dd></div>
+<div><dt>Thời gian hoạt động</dt><dd>{% if m.uptime.value is not none %}<span data-hardware-value>{{ m.uptime.value|uptime }}</span>{% endif %}{{ badge(m.uptime.status) }}</dd></div>
+<div><dt>Swap</dt><dd>{% if m.swap.value is not none %}<span data-hardware-value>{% if m.swap.value.total_bytes %}{{ m.swap.value.used_bytes|filesizeformat }} / {{ m.swap.value.total_bytes|filesizeformat }} · {{ m.swap.value.used_percent|metric(1) }}%{% else %}Chưa cấu hình swap{% endif %}</span>{% endif %}{{ badge(m.swap.status) }}</dd></div>
+{% if host.name == 'PIHOME' %}
+<div><dt>ZRAM</dt><dd>{{ badge(m.zram.status) }}</dd></div>
+<div><dt>Giới hạn hiệu năng Raspberry Pi</dt><dd>{% if m.throttling.value is not none %}<span data-hardware-value>{{ 'Đang bị giới hạn' if m.throttling.value.current else 'Từng bị giới hạn' if m.throttling.value.historical else 'Không phát hiện' }}</span>{% endif %}{{ badge(m.throttling.status) }}</dd></div>
+{% endif %}
+{% for direction, label in [('network_down', 'Mạng ↓ Nhận'), ('network_up', 'Mạng ↑ Gửi')] %}
+<div><dt>{{ label }}</dt><dd>{% if m[direction].value is not none %}<span data-hardware-value>{{ m[direction].value|filesizeformat }}/s</span>{% endif %}{{ badge(m[direction].status) }}</dd></div>
+{% endfor %}
+{% for fs in host.filesystems %}
+<div><dt>Dung lượng {{ fs.path }}</dt><dd>{% if fs.capacity %}<span data-hardware-value>{{ fs.capacity.available_bytes|filesizeformat }} trống / {{ fs.capacity.total_bytes|filesizeformat }} · {{ fs.capacity.used_percent|metric(1) }}%</span>{% endif %}{{ badge(fs.status) }}</dd></div>
+{% endfor %}
+{% for mount in host.mounts %}
+<div><dt>Mount {{ mount.path }}</dt><dd>{% if mount.reason != 'unverified' %}<span data-hardware-value>{{ {'mounted': 'Đúng ổ, có thể ghi', 'read_only': 'Chỉ đọc', 'wrong_device': 'Sai UUID', 'missing': 'Chưa mount'}[mount.reason] }}</span>{% endif %}{{ badge(mount.status) }}</dd></div>
+{% endfor %}
+<div><dt>Unit systemd bị lỗi</dt><dd>{% if m.failed_units.value is not none %}<span data-hardware-value>{{ m.failed_units.value|join(', ') if m.failed_units.value else 'Không phát hiện' }}</span>{% endif %}{{ badge(m.failed_units.status) }}</dd></div>
+{% if host.name == 'MAYHOME' %}
+{% for container in host.containers %}
+<div><dt>Docker · {{ container.name }}</dt><dd>{% if container.value is not none %}<span data-hardware-value>{{ 'Đang chạy' if container.value else 'Đã dừng' }}</span>{% endif %}{{ badge(container.status) }}</dd></div>
+{% else %}<div><dt>Docker</dt><dd>{{ badge('UNAVAILABLE') }}</dd></div>{% endfor %}
+<div><dt>SMART · cảnh báo NVMe</dt><dd>{% if m.smart.value %}<span data-hardware-value>{{ m.smart.value.warnings }} / {{ m.smart.value.drives }} ổ</span>{% endif %}{{ badge(m.smart.status) }}</dd></div>
+{% endif %}
+</dl>
+{% if host.reason %}<p class="panel-note">{{ {'not_configured': 'Chưa cấu hình quyền đọc dữ liệu PiCC.', 'authentication_required': 'PiCC yêu cầu xác thực.', 'source_unavailable': 'Không đọc được dữ liệu PiCC.', 'source_stale': 'Mẫu PiCC đã quá hạn.'}.get(host.reason, '') }}</p>{% endif %}
+</article>
+{% endfor %}
+</div>
+</section>

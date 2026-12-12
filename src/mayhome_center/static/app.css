@@ -196,3 +196,9 @@ footer{display:flex;justify-content:space-between;gap:20px;color:var(--muted);fo
   .access-revoke{padding:6px 8px}
   .access-credential-list{padding:0 12px}
 }
+
+.infrastructure-hosts{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.infrastructure-hosts h3{display:flex;align-items:center;gap:8px;margin:0}
+.infrastructure-hosts .facts dd .status{margin-inline-start:6px}
+.infrastructure-hosts .facts dt{overflow-wrap:anywhere}
+@media(max-width:1150px){.infrastructure-hosts{grid-template-columns:1fr}}

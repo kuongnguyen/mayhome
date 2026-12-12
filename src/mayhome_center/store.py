@@ -6,6 +6,7 @@ from pathlib import Path
 from .domain import Observation, utcnow
 
 MAX_BYTES = 1024 * 1024
+FRESH_SECONDS = 90
 
 def load_status(path: str) -> Observation:
     try:
@@ -36,7 +37,7 @@ def load_status(path: str) -> Observation:
             raise ValueError('snapshot shape')
         if any(not isinstance(error, dict) or not isinstance(error.get('code'), str) or not isinstance(error.get('message'), str) for error in payload['errors']):
             raise ValueError('error shape')
-        fresh = "fresh" if age <= 90 else "stale"
+        fresh = "fresh" if age <= FRESH_SECONDS else "stale"
         errors = payload["errors"][:100]
         if fresh == "stale":
             errors = errors + [{"code": "COLLECTOR_STALE", "message": "Dữ liệu collector đã quá 90 giây."}]

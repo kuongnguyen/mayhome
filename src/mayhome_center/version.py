@@ -1,7 +1,7 @@
 """Single application version authority, readable without Git or installed metadata."""
 import re
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 SEMVER = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 
 
