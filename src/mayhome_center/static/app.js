@@ -19,6 +19,10 @@ function markUnavailable(state = 'UNKNOWN', retry = true) {
   }
   document.querySelectorAll('[data-adguard-value]').forEach(value => { value.textContent = '—'; });
   document.querySelectorAll('[data-hardware-value]').forEach(value => { value.textContent = '—'; });
+  document.querySelectorAll('[data-infrastructure-state]:not(.UNAVAILABLE):not(.UNKNOWN)').forEach(badge => {
+    badge.textContent = state === 'STALE' ? 'Đã quá hạn' : 'Chưa xác minh';
+    badge.className = 'status ' + state;
+  });
   document.querySelectorAll('.hardware-chart').forEach(chart => { chart.classList.add('historical'); });
   const tunnel = document.querySelector('#tunnel-status');
   if (tunnel) { tunnel.textContent = state; tunnel.className = 'status ' + state; }

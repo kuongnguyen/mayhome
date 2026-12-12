@@ -7,6 +7,7 @@ import time
 
 POINTS = 120
 MAX_GAP = 120
+MIN_CPU_INTERVAL = 5
 METRICS = ('cpu_percent','memory_percent','temperature_c','disk_read_bps','disk_write_bps',
            'network_down_bps','network_up_bps','uptime_seconds')
 
@@ -40,9 +41,18 @@ def memory(text):
     total,available=values['MemTotal'],values['MemAvailable']
     if total<=0 or not 0<=available<=total:raise ValueError('memory')
     swap_total,swap_free=values.get('SwapTotal'),values.get('SwapFree')
+    if swap_total is None or swap_free is None or not 0<=swap_free<=swap_total:
+        swap_total=swap_free=None
     return {'memory_total':total,'memory_available':available,'memory_used':total-available,
             'memory_percent':round(100*(total-available)/total,2),
-            'swap_used':swap_total-swap_free if swap_total is not None and swap_free is not None and 0<=swap_free<=swap_total else None}
+            'swap_total':swap_total,'swap_used':swap_total-swap_free if swap_total is not None else None}
+
+
+def load_average(text):
+    values = [float(part) for part in text.split()[:3]]
+    if len(values) != 3 or not all(finite(value) and value >= 0 for value in values):
+        raise ValueError('load average')
+    return values
 
 
 def disk_counters(text, names):
@@ -101,7 +111,8 @@ def temperature():
 def collect(previous=None):
     now=datetime.now(timezone.utc).isoformat();mono=time.monotonic()
     current={key:None for key in METRICS}
-    current.update(memory_total=None,memory_used=None,memory_available=None,swap_used=None,cores=None,frequency_mhz=None)
+    current.update(memory_total=None,memory_used=None,memory_available=None,swap_total=None,swap_used=None,
+                   load_average=None,cores=None,frequency_mhz=None)
     raw={};errors=[]
     def probe(name,call):
         try:return call()
@@ -113,6 +124,7 @@ def collect(previous=None):
     if raw['cpu']:current['cores']=raw['cpu']['cores']
     mem=probe('MEMORY',lambda:memory(read('/proc/meminfo')))
     if mem:current.update(mem)
+    current['load_average']=probe('LOAD',lambda:load_average(read('/proc/loadavg')))
     uptime=probe('UPTIME',lambda:float(read('/proc/uptime').split()[0]))
     current['uptime_seconds']=int(uptime) if finite(uptime) and uptime>=0 else None
     current['temperature_c']=probe('TEMPERATURE',temperature)
@@ -125,8 +137,9 @@ def collect(previous=None):
         return disk_counters(read('/proc/diskstats'),names)
     raw['disk']=probe('DISK',disks)
     def network():
-        # Track active non-loopback interfaces individually to detect interface changes/resets.
-        names={p.name for p in sorted(Path('/sys/class/net').iterdir())[:256] if p.name!='lo' and read(p/'operstate').strip()=='up'}
+        # Physical links avoid counting the same traffic through Docker bridges and veth pairs.
+        names={p.name for p in sorted(Path('/sys/class/net').iterdir())[:256]
+               if (p/'device').exists() and read(p/'operstate').strip()=='up'}
         return network_counters(read('/proc/net/dev'),names)
     raw['network']=probe('NETWORK',network)
     old=previous if isinstance(previous,dict) else {}
@@ -136,7 +149,7 @@ def collect(previous=None):
         oldraw=old.get('_counters',{})
         if not isinstance(oldraw,dict):oldraw={}
         a,b=raw['cpu'],oldraw.get('cpu')
-        if a and isinstance(b,dict) and a['cores']==b.get('cores') and finite(b.get('total')) and finite(b.get('idle')):
+        if seconds>=MIN_CPU_INTERVAL and a and isinstance(b,dict) and a['cores']==b.get('cores') and finite(b.get('total')) and finite(b.get('idle')):
             total,idle=a['total']-b['total'],a['idle']-b['idle']
             if total>0 and 0<=idle<=total:current['cpu_percent']=round(100*(total-idle)/total,2)
         current['disk_read_bps'],current['disk_write_bps']=pair_rate(raw['disk'],oldraw.get('disk'),seconds)
@@ -152,7 +165,7 @@ def collect(previous=None):
     history.append({'timestamp':now,**{key:current[key] for key in METRICS}})
     return {'version':1,'observed_at':now,'boot_id':boot,'monotonic':mono,'current':current,'history':history[-POINTS:],
             '_counters':raw,'sample_interval_seconds':round(seconds,2) if continuous else None,
-            'errors':errors,'network_scope':'active_non_loopback_interfaces','disk_scope':'physical_whole_devices',
+            'errors':errors,'network_scope':'active_physical_interfaces','disk_scope':'physical_whole_devices',
             'history_scope':'up_to_1_hour_in_run_tmpfs','rate_state':'sampled' if continuous else 'waiting_for_second_sample'}
 
 

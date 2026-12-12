@@ -256,6 +256,11 @@ def collect():
     previous_data = previous.get('data') if isinstance(previous, dict) else None
     old_hardware = previous_data.get('hardware') if isinstance(previous_data, dict) else None
     data['hardware'] = probe('HARDWARE_UNAVAILABLE', lambda:collect_hardware(old_hardware), {})
+    from .infrastructure import collect as collect_infrastructure
+    old_infrastructure = previous_data.get('infrastructure', {}) if isinstance(previous_data, dict) else {}
+    if not isinstance(old_infrastructure, dict):
+        old_infrastructure = {}
+    data['infrastructure'] = collect_infrastructure(data, run, probe, old_infrastructure)
     from .adguard import collect as collect_adguard
     data['adguard'] = probe('ADGUARD_UNAVAILABLE', lambda:collect_adguard(run), {})
     from .history_store import persist, load_alerts

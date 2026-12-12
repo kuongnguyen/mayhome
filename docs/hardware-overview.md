@@ -1,5 +1,13 @@
 # MAYHOME 0.4.0 — Tổng quan phần cứng và Backup Manager riêng
 
+## Hạ tầng trong MHC 0.7.0
+
+Tổng quan thêm MAYHOME và PIHOME, với trạng thái kết nối, tuổi mẫu và trạng thái từng chỉ số. MAYHOME dùng trung bình CPU qua khoảng lấy mẫu 5–120 giây, `MemAvailable`, các giao diện mạng vật lý đang hoạt động và trạng thái mount/Docker đã thu thập. Dung lượng dùng cách tính của `df` với số block khả dụng cho người dùng. Ngưỡng có thể đặt trong cấu hình web qua `MHC_INFRA_{CPU,RAM,DISK,TEMPERATURE}_{WARNING,CRITICAL}`. Các cặp mặc định là 80/95% và 70/80 °C cho nhiệt độ.
+
+SMART dùng cờ Critical Warning trong log NVMe hiện có của smartd, với ngưỡng quá hạn 65 phút. Log thuộc tính ATA hiện có không cung cấp kết quả kiểm tra tổng thể.
+
+PIHOME dùng GET `/api/snapshot` của PiCC qua HTTPS. Connector chỉ bật khi quản trị viên cấp credential systemd tên `mhc-picc-access` dưới dạng tệp header curl cho quyền đọc phù hợp và đường mạng được phép. `MHC_PIHOME_ADDRESS` là IPv4 LAN tùy chọn cho phép kiểm tra TCP cổng SSH độc lập. Phản hồi yêu cầu đăng nhập từ Cloudflare Access chỉ xác nhận gateway. PiCC snapshot có dung lượng phân vùng gốc và swap tổng, chưa có load trung bình, ZRAM riêng hoặc danh sách unit systemd lỗi.
+
 Theo yêu cầu, Tổng quan `/` là dashboard phần cứng theo PiCC: CPU, Memory, Temperature, Disk activity, Network và Uptime; desktop ba cột, tablet hai cột, mobile hẹp một cột. Thẻ đầu trang có biểu đồ nhỏ từ mẫu thật. `/backups` giữ lịch sử job, snapshot, hai ổ lưu trữ và các bằng chứng bảo vệ. Hai connector tunnel được giữ ở phía dưới Tổng quan. Không thêm biểu đồ/trị số giả vào production.
 
 ## Nguồn và cách tính

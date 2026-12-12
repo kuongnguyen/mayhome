@@ -8,6 +8,7 @@ import pytest
 from mayhome_center import deployment as d
 from mayhome_center import dev
 from mayhome_center.release import MetadataError
+from mayhome_center.version import application_version
 
 ROOT=Path(__file__).resolve().parents[1]
 SHA='a'*40
@@ -41,7 +42,7 @@ def test_valid_preflight_and_readonly_plan(plan_tree,monkeypatch):
     result=report(plan_tree)
     assert result['checks_passed'] and result['rollback_ready']
     assert result['dry_run'] and not result['deployment_allowed']
-    assert result['version_transition']==['0.6.0','0.6.0']
+    assert result['version_transition']==[application_version()]*2
     assert snapshot(plan_tree[0])==before
     assert 'SECRET_SENTINEL' not in json.dumps(result)
 
@@ -216,7 +217,7 @@ def test_persistent_roots_allow_service_owner_but_protect_ancestors(tmp_path):
 def test_previous_release_can_have_different_version(plan_tree):
     root,candidate,current,old,secret=plan_tree
     version_path=old/'src/mayhome_center/version.py'
-    version_path.write_text(version_path.read_text().replace('"0.6.0"','"0.5.1"'))
+    version_path.write_text(version_path.read_text().replace(f'"{application_version()}"','"0.5.1"'))
     metadata=json.loads((old/d.METADATA).read_text());metadata['version']='0.5.1'
     (old/d.METADATA).write_bytes(d.encoded(metadata))
     manifest=json.loads((old/d.MANIFEST).read_text());manifest['release']=metadata
@@ -227,7 +228,7 @@ def test_previous_release_can_have_different_version(plan_tree):
     (old/'READY.json').write_text(json.dumps(ready))
     result=report(plan_tree)
     assert result['checks_passed'] and result['rollback_ready']
-    assert result['version_transition']==['0.5.1','0.6.0']
+    assert result['version_transition']==['0.5.1',application_version()]
     # Runtime continues to reject identity from a different application version.
     from mayhome_center.release import load_metadata
     with pytest.raises(MetadataError,match='VERSION_MISMATCH'):

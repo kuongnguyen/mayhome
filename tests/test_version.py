@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_authority_and_packaging():
-    assert version.application_version() == '0.6.0'
+    assert version.application_version() == '0.7.0'
     project = tomllib.loads((ROOT/'pyproject.toml').read_text())
     assert 'version' not in project['project']
     assert project['tool']['setuptools']['dynamic']['version']['attr'] == 'mayhome_center.version.__version__'
@@ -34,7 +34,7 @@ def test_runtime_consumers_and_ui(tmp_path, monkeypatch):
     assert client.get('/healthz').json == {'alive':True}
     assert client.get('/readyz').status_code == 401
     with client.session_transaction() as session:session['authenticated']=True
-    assert 'MHC 0.6.0' in client.get('/about').text
+    assert f'MHC {version.application_version()}' in client.get('/about').text
     monkeypatch.setattr(collector,'run',lambda *a,**k: (_ for _ in ()).throw(FileNotFoundError()))
     assert collector.collect()['collector_version'] == version.application_version()
 
@@ -44,7 +44,7 @@ def test_no_git_and_explicit_invalid_source(tmp_path, monkeypatch):
     result=subprocess.run([sys.executable,'-I','-c',
         "import runpy; m=runpy.run_path('version.py'); print(m['application_version']())"],
         cwd=tmp_path,check=True,capture_output=True,text=True)
-    assert result.stdout.strip() == '0.6.0'
+    assert result.stdout.strip() == version.application_version()
     monkeypatch.setattr(version,'__version__','SECRET_INVALID')
     with pytest.raises(ValueError) as error:version.application_version()
     assert 'SECRET' not in str(error.value)

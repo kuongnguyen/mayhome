@@ -12,7 +12,15 @@ def test_cpu_does_not_double_count_guest_and_counts_online_cores():
 def test_memory_available_is_not_free_and_ignores_unrelated_fields():
     result=hw.memory('MemTotal: 1000 kB\nMemFree: 10 kB\nMemAvailable: 400 kB\nSwapTotal: 100 kB\nSwapFree: 30 kB\n')
     assert result['memory_percent']==60 and result['memory_used']==600*1024
-    assert result['swap_used']==70*1024
+    assert result['swap_used']==70*1024 and result['swap_total']==100*1024
+
+
+def test_load_and_unavailable_swap_are_independent():
+    assert hw.load_average('0.25 1.03 0.75 2/176 9') == [0.25, 1.03, 0.75]
+    with pytest.raises(ValueError):
+        hw.load_average('nan 1.03 0.75')
+    memory = hw.memory('MemTotal: 100 kB\nMemAvailable: 20 kB\nSwapTotal: 10 kB\nSwapFree: 20 kB\n')
+    assert memory['memory_percent'] == 80 and memory['swap_total'] is None and memory['swap_used'] is None
 
 
 @pytest.mark.parametrize('text',['MemTotal: 0 kB\nMemAvailable: 0 kB','MemTotal: 100 kB\nMemAvailable: 101 kB','MemFree: 1 kB'])
@@ -70,6 +78,12 @@ def test_two_cpu_samples_then_reboot_and_gap(counters):
     counters.update(mono=30,boot='b'*8+'-'+ 'b'*4+'-'+ 'b'*4+'-'+ 'b'*4+'-'+ 'b'*12)
     reboot=hw.collect(second)
     assert len(reboot['history'])==1 and reboot['current']['cpu_percent'] is None
+
+
+def test_cpu_rejects_too_short_an_interval(counters):
+    first = hw.collect()
+    counters.update(mono=101, cpu='cpu 200 0 0 1000 0 0 0 0\ncpu0 1 0 0 1')
+    assert hw.collect(first)['current']['cpu_percent'] is None
 
 
 def test_bounded_history_and_sanitized_public(counters):
